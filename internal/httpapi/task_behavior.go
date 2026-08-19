@@ -17,5 +17,10 @@ func TaskHTTPHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	input.Method = r.Method
 	input.Path = r.URL.Path
-	_ = json.NewEncoder(w).Encode(map[string]string{"result": idempotencyStore.Resolve(input)})
+	if input.Business == "" || input.Hazard == "" || input.Key == "" {
+		http.Error(w, "idempotency scope required", http.StatusBadRequest)
+		return
+	}
+	w.Header().Set("Vary", "Idempotency-Key")
+	_ = json.NewEncoder(w).Encode(map[string]string{"business": input.Business, "hazard": input.Hazard, "result": idempotencyStore.Resolve(input)})
 }
